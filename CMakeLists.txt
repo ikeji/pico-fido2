@@ -17,8 +17,8 @@
 
 cmake_minimum_required(VERSION 3.13)
 
-set(USB_VID 0x1D50)
-set(USB_PID 0x619B)
+set(USB_VID 0x1050)
+set(USB_PID 0x0407)
 
 if(ESP_PLATFORM)
     set(DEBUG_APDU 1)
@@ -32,6 +32,7 @@ else()
 
     if(NOT ENABLE_EMULATION)
         set(PICO_USE_FASTEST_SUPPORTED_CLOCK 1)
+        add_definitions(-DPICO_DEFAULT_WS2812_PIN=22)
         include(pico_sdk_import.cmake)
     endif()
 

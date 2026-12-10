@@ -4,7 +4,7 @@
 	branch = main
 [submodule "pico-openpgp"]
 	path = pico-openpgp
-	url = https://github.com/librekeys/pico-openpgp.git
+	url = https://github.com/ikeji/pico-openpgp.git
 	branch = main
 [submodule "pico-keys-sdk"]
 	path = pico-keys-sdk

@@ -11,7 +11,7 @@ AliExpress の汎用 USB-A 直挿し RP2350 基板に、カスタムした `ikej
   - WS2812 RGB LED：**GPIO 22**（基板上 LED 横にシルク `22` あり。※本家 Waveshare RP2350-One は GPIO 16）
 - **ファームウェア**：`ikeji/pico-fido2`（commit `d7be1791c2dedf75f86b74b30d287c1faf70a49b`）
   - ベース：`librekeys/pico-fido2`（`bb03bd97`）
-  - カスタム済みサブモジュール：`ikeji/pico-keys-sdk`（`acebe4b`）、`ikeji/pico-openpgp`（`57d7bd4`）
+  - カスタム済みサブモジュール：`ikeji/pico-keys-sdk`（`1218e23`）、`ikeji/pico-openpgp`（`57d7bd4`）
 - **SDK**：`pico-sdk` 2.3.1（`079c6f39`）
 - **ビルド手順**：
   ```bash
@@ -171,7 +171,10 @@ OpenPGP の Auth スロットでも SSH は可能だが、`gpg-agent` 依存が�
 | タッチ待ち以外を完全消灯 | `pico-keys-sdk/src/led/led.h` / `led.c` | `MODE_BUTTON` 以外を `LED_COLOR_OFF`（輝度 0）にし、モード切替時に即点灯・即消灯するよう修正 |
 | Chrome の WebUSB 通知を抑止 | `pico-keys-sdk/src/usb/usb_descriptors.c` | `TUD_BOS_WEBUSB_DESCRIPTOR(VENDOR_REQUEST_WEBUSB, 1)` の `1` → `0` に変更 |
 | `pcscd` なし GnuPG CCID 修正 | `pico-keys-sdk/src/usb/ccid/ccid.c` | `ccid_control_xfer_cb()` で `return false;` を返し、TinyUSB 標準の `SET_INTERFACE` 応答を通す |
+| HID/CCID `apdu.rdata` 競合修正 | `pico-keys-sdk/src/usb/hid/hid.c` / `ccid/ccid.c` / `usb.c` | Core 1 実行中・タッチ待ち中の `is_busy()` ガードと `apdu.rdata` 退避・復元を追加し、並行 HID/CCID アクセスでの署名破損を防止 |
 | OpenPGP Reset Code 修正 | `pico-openpgp/src/openpgp/cmd_put_data.c` / `openpgp.c` / `cmd_reset_retry.c` | Reset Code 設定時のリトライカウンタ復帰（`pin_reset_retries`）と `load_dek()` の `has_rc` 復号を追加 |
+
+- **動作確認テスト**：`./test/test_token.py` で FIDO2 / SSH / OpenPGP（＋PIN ロック復旧・HID/CCID 並行アクセス回帰テスト）を一通り検証可能（詳細は `test/README.md`）。
 
 ---
 

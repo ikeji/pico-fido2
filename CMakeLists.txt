@@ -53,7 +53,9 @@ else()
     message(STATUS "Power cycle on reset: \t disabled")
 endif()
 
-option(ENABLE_OATH_APP "Enable/disable OATH application" ON)
+option(ENABLE_RESCUE_APP "Enable/disable Rescue application" OFF)
+
+option(ENABLE_OATH_APP "Enable/disable OATH application" OFF)
 if(ENABLE_OATH_APP)
     add_definitions(-DENABLE_OATH_APP=1)
     message(STATUS "OATH Application: \t\t enabled")
@@ -62,7 +64,7 @@ else()
     message(STATUS "OATH Application: \t\t disabled")
 endif()
 
-option(ENABLE_OTP_APP "Enable/disable OTP application" ON)
+option(ENABLE_OTP_APP "Enable/disable OTP application" OFF)
 if(ENABLE_OTP_APP)
     add_definitions(-DENABLE_OTP_APP=1)
     message(STATUS "OTP Application: \t\t enabled")
@@ -71,12 +73,8 @@ else()
     message(STATUS "OTP Application: \t\t disabled")
 endif()
 
-if(ENABLE_OTP_APP OR ENABLE_OATH_APP)
-    set(USB_ITF_CCID 1)
-    set(USB_ITF_WCID 1)
-else()
-    set(USB_ITF_CCID 0)
-endif()
+set(USB_ITF_CCID 1)
+set(USB_ITF_WCID 1)
 
 set(USB_ITF_HID 1)
 include(pico-keys-sdk/pico_keys_sdk_import.cmake)
@@ -87,6 +85,7 @@ endif()
 
 list(APPEND SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/src/fido2/files.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/fido2/stubs.c
     ${CMAKE_CURRENT_LIST_DIR}/pico-fido/src/fido/fido.c
     ${CMAKE_CURRENT_LIST_DIR}/pico-fido/src/fido/kek.c
     ${CMAKE_CURRENT_LIST_DIR}/pico-fido/src/fido/cmd_register.c
@@ -103,12 +102,9 @@ list(APPEND SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/pico-fido/src/fido/cbor_selection.c
     ${CMAKE_CURRENT_LIST_DIR}/pico-fido/src/fido/cbor_cred_mgmt.c
     ${CMAKE_CURRENT_LIST_DIR}/pico-fido/src/fido/cbor_config.c
-    ${CMAKE_CURRENT_LIST_DIR}/pico-fido/src/fido/cbor_vendor.c
     ${CMAKE_CURRENT_LIST_DIR}/pico-fido/src/fido/cbor_large_blobs.c
-    ${CMAKE_CURRENT_LIST_DIR}/pico-fido/src/fido/management.c
     ${CMAKE_CURRENT_LIST_DIR}/pico-fido/src/fido/defs.c
     ${CMAKE_CURRENT_LIST_DIR}/pico-openpgp/src/openpgp/openpgp.c
-    ${CMAKE_CURRENT_LIST_DIR}/pico-openpgp/src/openpgp/piv.c
     ${CMAKE_CURRENT_LIST_DIR}/pico-openpgp/src/openpgp/cmd_select.c
     ${CMAKE_CURRENT_LIST_DIR}/pico-openpgp/src/openpgp/cmd_get_data.c
     ${CMAKE_CURRENT_LIST_DIR}/pico-openpgp/src/openpgp/cmd_verify.c

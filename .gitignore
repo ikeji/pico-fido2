@@ -1,3 +1,6 @@
+# Local environment / secrets (e.g. SECURE_BOOT_PKEY path)
+.env
+
 # Build directories
 build/
 build_release/

@@ -1,28 +1,49 @@
 #!/bin/bash
+set -euo pipefail
 
-VERSION_MAJOR="6"
-VERSION_MINOR="6"
-NO_EDDSA=0
-SUFFIX="${VERSION_MAJOR}.${VERSION_MINOR}"
-#if ! [[ -z "${GITHUB_SHA}" ]]; then
-#    SUFFIX="${SUFFIX}.${GITHUB_SHA}"
-#fi
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-mkdir -p build_release
-mkdir -p release
-rm -rf -- release/*
-cd build_release
+# Load local overrides (e.g. PICO_SDK_PATH, SECURE_BOOT_PKEY) from .env if present
+if [[ -f "${SCRIPT_DIR}/.env" ]]; then
+    set -a
+    # shellcheck disable=SC1091
+    source "${SCRIPT_DIR}/.env"
+    set +a
+fi
 
-PICO_SDK_PATH="${PICO_SDK_PATH:-../../pico-sdk}"
-board_dir=${PICO_SDK_PATH}/src/boards/include/boards
-SECURE_BOOT_PKEY="${SECURE_BOOT_PKEY:-../../ec_private_key.pem}"
+PICO_BOARD="${PICO_BOARD:-pico2}"
+PICO_SDK_PATH="${PICO_SDK_PATH:-${SCRIPT_DIR}/../pico-sdk}"
+BUILD_DIR="${BUILD_DIR:-${SCRIPT_DIR}/build}"
+CMAKE_BUILD_TYPE="${CMAKE_BUILD_TYPE:-MinSizeRel}"
+ENABLE_EDDSA="${ENABLE_EDDSA:-1}"
 
-for board in "$board_dir"/*
-do
-    board_name="$(basename -- "$board" .h)"
-    rm -rf -- ./*
-    # MinSizeRel: RP2350 firmware runs from RAM, and -O3 with EdDSA leaves too little heap to boot
-    PICO_SDK_PATH="${PICO_SDK_PATH}" cmake .. -DPICO_BOARD=$board_name -DSECURE_BOOT_PKEY=${SECURE_BOOT_PKEY} -DENABLE_EDDSA=1 -DCMAKE_BUILD_TYPE=MinSizeRel
-    make -j`nproc`
-    mv pico_fido2.uf2 ../release/pico_fido2_$board_name-$SUFFIX.uf2
-done
+CMAKE_ARGS=(
+    -B "${BUILD_DIR}"
+    -S "${SCRIPT_DIR}"
+    -DPICO_BOARD="${PICO_BOARD}"
+    -DPICO_SDK_PATH="${PICO_SDK_PATH}"
+    -DENABLE_EDDSA="${ENABLE_EDDSA}"
+    -DCMAKE_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
+    -DPICOTOOL_FORCE_FETCH_FROM_GIT=ON
+)
+
+if [[ -n "${SECURE_BOOT_PKEY:-}" ]]; then
+    if [[ ! -f "${SECURE_BOOT_PKEY}" ]]; then
+        echo "Error: SECURE_BOOT_PKEY file not found: ${SECURE_BOOT_PKEY}" >&2
+        exit 1
+    fi
+    CMAKE_ARGS+=(-DSECURE_BOOT_PKEY="${SECURE_BOOT_PKEY}")
+    echo "Building signed firmware (board=${PICO_BOARD}, type=${CMAKE_BUILD_TYPE})"
+else
+    CMAKE_ARGS+=(-U SECURE_BOOT_PKEY)
+    echo "Building unsigned firmware (board=${PICO_BOARD}, type=${CMAKE_BUILD_TYPE}; set SECURE_BOOT_PKEY in .env to sign)"
+fi
+
+cmake "${CMAKE_ARGS[@]}"
+cmake --build "${BUILD_DIR}" -j"$(nproc)"
+
+echo ""
+echo "Built: ${BUILD_DIR}/pico_fido2.uf2"
+if [[ -x "${BUILD_DIR}/_deps/picotool/picotool" ]]; then
+    "${BUILD_DIR}/_deps/picotool/picotool" info "${BUILD_DIR}/pico_fido2.uf2"
+fi

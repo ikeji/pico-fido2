@@ -9,23 +9,25 @@ AliExpress の汎用 USB-A 直挿し RP2350 基板に、カスタムした `ikej
 - **基板**：AliExpress 汎用 USB-A 直挿し RP2350 基板
   - BOOT ボタン：QSPI `CSn`（部品面＝白コネクタと同じ面。`PICO_BOARD=pico2` のままで UP ボタンとして動作）
   - WS2812 RGB LED：**GPIO 22**（基板上 LED 横にシルク `22` あり。※本家 Waveshare RP2350-One は GPIO 16）
-- **ファームウェア**：`ikeji/pico-fido2`（commit `d7be1791c2dedf75f86b74b30d287c1faf70a49b`）
+- **ファームウェア**：`ikeji/pico-fido2`（FIDO2 + OpenPGP 最小構成：Rescue / OATH / OTP / PIV / Management / Vendor CBOR 無効化済み）
   - ベース：`librekeys/pico-fido2`（`bb03bd97`）
-  - カスタム済みサブモジュール：`ikeji/pico-keys-sdk`（`1218e23`）、`ikeji/pico-openpgp`（`57d7bd4`）
+  - カスタム済みサブモジュール：`ikeji/pico-keys-sdk`（`1523a5f`）、`ikeji/pico-openpgp`（`57d7bd4`）
 - **SDK**：`pico-sdk` 2.3.1（`079c6f39`）
 - **ビルド手順**：
   ```bash
   git clone --recursive https://github.com/ikeji/pico-fido2.git
   cd pico-fido2
-  PICO_SDK_PATH=/path/to/pico-sdk cmake -B build -S . \
-    -DPICO_BOARD=pico2 \
-    -DENABLE_EDDSA=1 \
-    -DCMAKE_BUILD_TYPE=MinSizeRel \
-    -DPICOTOOL_FORCE_FETCH_FROM_GIT=ON
-  cmake --build build -j$(nproc)
+
+  # ローカル設定ファイル .env（.gitignore 済み）を作成
+  cat <<'EOF' > .env
+  PICO_SDK_PATH=/path/to/pico-sdk
+  # Secure Boot 署名ビルドを使う場合のみ指定（未指定なら未署名ビルド）
+  SECURE_BOOT_PKEY=/path/to/ec_private_key.pem
+  EOF
+
+  ./build_pico_fido2.sh
   ```
-  - `-DENABLE_EDDSA=1`：SSH の `ed25519-sk`・OpenPGP の Ed25519/Cv25519 に必須。
-  - `-DCMAKE_BUILD_TYPE=MinSizeRel`：RP2350 は RAM 実行（`copy_to_ram`）のため、サイズ最適化しないと起動時 OOM になる。
+  - `build_pico_fido2.sh` はデフォルトで `PICO_BOARD=pico2`・`ENABLE_EDDSA=1`（SSH `ed25519-sk`・OpenPGP Ed25519/Cv25519 に必須）・`CMAKE_BUILD_TYPE=MinSizeRel`（RP2350 の `copy_to_ram` で起動時 OOM を防ぐため必須）を指定して `build/pico_fido2.uf2` を生成し、`picotool info` でハッシュ・署名検証結果を表示します。
 
 ---
 

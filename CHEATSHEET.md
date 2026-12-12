@@ -127,7 +127,49 @@ gpg/card> generate
 gpg/card> quit
 ```
 
-### 4-2. 日常の使い方
+### 4-2. 公開鍵の Gist 公開とトークンへの URL 登録
+OpenPGP スマートカード内には `.asc` 形式の公開鍵一式（UID や自己署名など）は保存されない。鍵生成直後に公開鍵を Gist へ置き、その Raw URL をトークンへ書き込んでおくと、別 PC でもトークン単体から `fetch` で公開鍵を取り込める。
+
+1. **公開鍵（`.asc`）を書き出す**
+   ```bash
+   gpg --list-keys
+   gpg --armor --export <KEYID> > my-public-key.asc
+   ```
+   - 先頭が `-----BEGIN PGP PUBLIC KEY BLOCK-----` であることを確認する（公開鍵のみなので Gist に置いて問題ない）。
+2. **GitHub Gist にアップロードして Raw URL を用意する**
+   - `my-public-key.asc` を Gist（Public / Secret どちらでも可）に作成し、**Raw** ボタンの URL から途中のコミットハッシュを取り除いた URL を使う：
+     ```text
+     https://gist.githubusercontent.com/<USER>/<GIST_ID>/raw/my-public-key.asc
+     ```
+   - コミットハッシュを省くことで、URL が短く収まる（GnuPG の URL 上限 254 文字対策）うえ、後日 Gist を更新（有効期限延長など）しても常に最新版を取得できる。
+3. **トークンに URL を書き込む**
+   ```text
+   $ gpg --card-edit
+   gpg/card> admin
+   gpg/card> url
+     # 上記の Raw URL を貼り付け（Admin PIN 入力）
+   gpg/card> quit
+   ```
+
+### 4-3. 別 PC で使うとき
+```text
+$ gpg --card-edit
+gpg/card> fetch    # トークンに記録された Gist の Raw URL から公開鍵を自動取得＆インポート
+gpg/card> quit
+```
+```bash
+gpg --card-status  # 秘密鍵スタブを自動生成
+```
+- 別 PC で暗号化（`gpg --encrypt`）も警告なしで使う場合は、鍵の信頼度を最大に設定しておく：
+  ```text
+  $ gpg --edit-key <KEYID>
+  gpg> trust
+    # 5（I trust ultimately） → y
+  gpg> quit
+  ```
+- ※オフライン環境や URL 未登録の場合は、`gpg --import my-public-key.asc` → `gpg --card-status` でも取り込める。
+
+### 4-4. 日常の使い方
 - **ファイル署名・検証**
   ```bash
   gpg --detach-sign --armor file.txt     # User PIN + BOOT ボタン
@@ -144,13 +186,8 @@ gpg/card> quit
   git config --global commit.gpgsign true
   git config --global tag.gpgsign true
   ```
-- **別 PC で使うとき**
-  ```bash
-  gpg --import my-public-key.asc   # 公開鍵だけ取り込む
-  gpg --card-status                # トークンを挿して実行すると秘密鍵スタブが自動生成される
-  ```
 
-### 4-3. SSH との棲み分け
+### 4-5. SSH との棲み分け
 OpenPGP の Auth スロットでも SSH は可能だが、`gpg-agent` 依存が増える。**SSH は FIDO2 の `ed25519-sk`（§3）、OpenPGP は Git 署名・ファイル暗号化**と分けるのがシンプルで安定する。
 
 ---
